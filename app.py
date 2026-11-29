@@ -23,6 +23,7 @@
 import joblib, numpy as np, pandas as pd
 from urllib.parse import quote_plus
 import matplotlib.pyplot as plt
+from matplotlib.lines import Line2D
 import streamlit as st
 
 #@PAGE_SETUP  page title and layout
@@ -135,12 +136,22 @@ with tab1:
 
         #@PCA_MAP  draw the PCA mood map
         mp = b["map_points"]
+        STAR_SIZE_ON_MAP = 250     # size of the star drawn on the graph (try 150-500)
+        STAR_SIZE_IN_LEGEND = 11   # size of the star in the legend (independent of the map star)
         fig, ax = plt.subplots(figsize=(6, 4.5))
-        for c in sorted(mp.cluster.unique()):
+        colors = plt.get_cmap("tab10")
+        handles = []                                    # legend entries drawn at a FIXED size
+        for i, c in enumerate(sorted(mp.cluster.unique())):
             m = mp.cluster == c
-            ax.scatter(mp.pc1[m], mp.pc2[m], s=4, alpha=.35, label=b["cluster_names"][c])
-        ax.scatter(*pt, marker="*", s=80, c="black", edgecolors="white", label="Your song", zorder=5)
-        ax.set_xlabel("PC1"); ax.set_ylabel("PC2"); ax.legend(markerscale=3, fontsize=7)
+            ax.scatter(mp.pc1[m], mp.pc2[m], s=4, alpha=.35, color=colors(i % 10))
+            handles.append(Line2D([0], [0], marker="o", linestyle="", markersize=6,
+                                  color=colors(i % 10), label=b["cluster_names"][c]))
+        ax.scatter(*pt, marker="*", s=STAR_SIZE_ON_MAP, c="black", edgecolors="white", zorder=5)
+        handles.append(Line2D([0], [0], marker="*", linestyle="", markersize=STAR_SIZE_IN_LEGEND,
+                              markerfacecolor="black", markeredgecolor="black", label="Your song"))
+        ax.set_xlabel("PC1"); ax.set_ylabel("PC2")
+        ax.legend(handles=handles, fontsize=7, loc="upper center", bbox_to_anchor=(0.5, -0.15), ncol=2, frameon=False)
+        fig.tight_layout()
         st.pyplot(fig)
 
 #@TAB_RESULTS  tab 2: model comparison table
